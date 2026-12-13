@@ -17,6 +17,10 @@ from shapely.prepared import prep
 from shapely.validation import make_valid
 
 STEP = 2.0
+MAX_SHAVE = 0.15  # rognage maximal du trait S par le lissage, en fraction de la largeur de pont
+
+
+from fit import _generate as _fit_generate, _reparam as _fit_reparam, _bez as _fit_bez
 
 
 def _polys(g):
@@ -231,11 +235,86 @@ def band_cut(path, side, width, ink, anchor):
     return unary_union(keep) if keep else Polygon()
 
 
+def _arc_index(pts, length, from_end=False):
+    """Indice du point situé à `length` (abscisse curviligne) du début, ou de la fin."""
+    seq = pts[::-1] if from_end else pts
+    s = 0.0
+    for k in range(1, len(seq)):
+        s += float(np.linalg.norm(seq[k] - seq[k - 1]))
+        if s >= length:
+            return len(pts) - 1 - k if from_end else k
+    return None
+
+
+def _smooth_join(back, core, fwd, width, sgn=0, stats=None):
+    """Bord conservé d'un raccord : au lieu de suivre le bord de S jusqu'aux crans puis la
+    courbe de liaison (ce qui ondule à la jonction des traits), on trace une seule courbe
+    lisse (Bézier cubique, tangente au bord de part et d'autre) qui épouse le bord de S en
+    amont et en aval du croisement. On prend la plus grande portée qui reste fidèle au bord."""
+    back, fwd = np.array(back), np.array(fwd)
+    if len(back) < 4 or len(fwd) < 4:
+        return None
+    for span in (2.0, 1.6, 1.2, 0.8, 0.5):
+        L = span * width
+        i0 = _arc_index(back, L, from_end=True)
+        i1 = _arc_index(fwd, L)
+        if i0 is None or i1 is None or i0 < 1 or i1 >= len(fwd) - 1:
+            continue
+        samples = np.vstack([back[i0:], fwd[:i1 + 1]])
+        full = np.vstack([back[i0:], core[1:-1], fwd[:i1 + 1]])
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(full, axis=0), axis=1))]
+        u_all = d / d[-1]
+        nb = len(back) - i0
+        u = np.r_[u_all[:nb], u_all[len(full) - (i1 + 1):]]
+        t1 = _unit(back[i0 + 1] - back[i0 - 1])
+        t2 = _unit(fwd[i1 - 1] - fwd[i1 + 1])
+        ctrl = _fit_generate(samples, u, t1, t2)
+        for _ in range(4):
+            u = _fit_reparam(ctrl, samples, u)
+            ctrl = _fit_generate(samples, u, t1, t2)
+        err = np.linalg.norm(_fit_bez(ctrl, u) - samples, axis=1).max()
+        curve = _fit_bez(ctrl, np.linspace(0, 1, max(8, int(d[-1] / STEP))))
+        # la courbe ne doit pas s'écarter franchement du tracé d'origine au croisement
+        dev = LineString(full).hausdorff_distance(LineString(curve))
+        if not (err < 0.15 * width and dev < 0.3 * width):
+            continue
+        # Fondu : loin du croisement on garde le bord d'origine, près du croisement la courbe
+        # lisse ; entre les deux, mélange progressif (smoothstep), sans marche ni rognage franc.
+        on = _fit_bez(ctrl, u)
+        sb = np.r_[0, np.cumsum(np.linalg.norm(np.diff(back[i0:], axis=0), axis=1))]      # depuis l'extrémité
+        sf = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fwd[:i1 + 1][::-1], axis=0), axis=1))][::-1]
+        t = np.clip(np.r_[sb, sf] / (0.7 * L), 0, 1)
+        wgt = (t * t * (3 - 2 * t))[:, None]
+        blended = samples + wgt * (on - samples)
+        ub, uf = u[nb - 1], u[nb]
+        mid = _fit_bez(ctrl, np.linspace(ub, uf, max(4, int((uf - ub) * d[-1] / STEP))))[1:-1]
+        # rognage du trait S le long de ses bords réels : il ferait une marche au bord du pont
+        tang = np.gradient(samples, axis=0)
+        tang /= np.maximum(np.linalg.norm(tang, axis=1), 1e-9)[:, None]
+        nl = np.c_[-tang[:, 1], tang[:, 0]]
+        shave = float(np.max(-sgn * np.sum((blended - samples) * nl, axis=1))) if sgn else 0.0
+        if stats is not None:
+            stats.append((span, round(err, 1), round(shave, 1)))
+        if shave > MAX_SHAVE * width:
+            continue
+        smooth = np.vstack([blended[:nb], mid, blended[nb:]])
+        return ([tuple(p) for p in back[:i0]] + [tuple(p) for p in smooth] + [tuple(p) for p in fwd[i1 + 1:]],
+                smooth)
+    return None
+
+
 def strip_of(cand, width, ink):
     """Pont le long du bord du trait qui passe dessus (S), posé du côté du trait coupé (R)."""
     sgn = 1 if cand["side"] == "left" else -1
-    path = list(cand["back"]) + [tuple(p) for p in cand["pts"][(1 if cand["back"] else 0):]] + list(cand["fwd"])
-    cut = band_cut(path, sgn, width, ink, LineString(cand["pts"]).buffer(0.5))
+    core = np.array(cand["pts"])
+    path = list(cand["back"]) + [tuple(p) for p in core[(1 if cand["back"] else 0):]] + list(cand["fwd"])
+    anchor = LineString(core).buffer(0.5)
+    if cand["kind"] == "raccord":
+        sm = _smooth_join(cand["back"], core, cand["fwd"], width, sgn)
+        if sm is not None:
+            path, curve = sm
+            anchor = LineString(curve).buffer(0.5)
+    cut = band_cut(path, sgn, width, ink, anchor)
     return cut.buffer(0.3).buffer(-0.3)
 
 
