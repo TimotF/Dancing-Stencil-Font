@@ -1,4 +1,4 @@
-# Valse Pochoir 0.100
+# Valse Pochoir 1.000
 
 A stencil font derived from **Dancing Script** (weight 700), for laser cutting. Every counter
 (the inside of a letter) is tied to the plate by a bridge at least 10 % of the letter height wide

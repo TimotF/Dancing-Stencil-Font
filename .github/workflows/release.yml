@@ -1,0 +1,39 @@
+# Publishes a GitHub release with the ready-to-use font whenever a v* tag is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package the font
+        run: |
+          name="ValsePochoir-${GITHUB_REF_NAME#v}"
+          mkdir "$name"
+          cp dist/ValsePochoir-Regular.ttf dist/OFL.txt dist/README.md \
+             dist/planche-test-30mm.svg dist/specimen.png "$name/"
+          zip -r "$name.zip" "$name"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Valse Pochoir ${{ github.ref_name }}
+          files: |
+            ValsePochoir-*.zip
+            dist/ValsePochoir-Regular.ttf
+          body: |
+            Stencil font for laser cutting, derived from Dancing Script (SIL OFL 1.1).
+
+            **Download** `ValsePochoir-Regular.ttf` to install the font, or the zip for the font
+            together with its licence, usage notes, specimen and a 30 mm test-cut sheet (SVG).
+
+            **Install**: on macOS double-click the TTF and click *Install* in Font Book; on Windows
+            right-click it and choose *Install*. Restart your laser software, then look for
+            **Valse Pochoir**. Weld the text before cutting: joined letters overlap.

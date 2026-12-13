@@ -19,7 +19,7 @@ import stencil as st
 HERE = Path(__file__).parent
 FAMILY = "Valse Pochoir"
 PSNAME = "ValsePochoir-Regular"
-VERSION = "0.100"
+VERSION = "1.000"
 
 
 def char_of(name, rev):
