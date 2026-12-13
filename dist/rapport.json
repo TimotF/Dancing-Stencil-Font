@@ -1,0 +1,25 @@
+{
+ "glyphes": 638,
+ "ponts": 390,
+ "remplis": [
+  "L",
+  "q",
+  "two",
+  "uni01C7",
+  "Lacute",
+  "Lcaron",
+  "uni013B",
+  "Ldot",
+  "Lslash",
+  "oslash",
+  "oslashacute",
+  "uni00B2",
+  "uni2074",
+  "onehalf"
+ ],
+ "echecs": [],
+ "fragiles": [
+  "uni1EB0"
+ ],
+ "duree_s": 75.4
+}
