@@ -1,38 +1,53 @@
 # Valse Pochoir
 
-Police pochoir pour la découpe laser, dérivée de [Dancing Script](https://github.com/googlefonts/DancingScript)
-(graisse 700). Chaque contre-poinçon est relié à la plaque par un pont placé là où les traits se
-croisent. Le bord retaillé suit le contour opposé, décalé de la largeur du pont.
+A stencil font for laser cutting, derived from [Dancing Script](https://github.com/googlefonts/DancingScript)
+(weight 700). Every counter is tied to the plate by a bridge placed where strokes cross. The
+trimmed edge follows the opposite contour, offset by the bridge width.
 
-![Spécimen](dist/specimen.png)
+![Specimen](dist/specimen.png)
 
-La police prête à l'emploi et ses notes d'usage sont dans [`dist/`](dist/LISEZMOI.md).
+The ready-to-use font and its usage notes are in [`dist/`](dist/README.md).
 
-## Principe
+## Installation
 
-- La largeur minimale d'une attache vaut 10 % de la hauteur de la lettre : hauteur d'x pour les
-  minuscules, hauteur des capitales pour les majuscules, les chiffres, `&` et `@`.
-- Un pont prolonge le bord d'un trait à travers le trait qu'il croise. Il est raccordé en
-  tangence à un autre contour quand c'est possible, et prolongé librement sinon.
-- Un passage existant trop étroit (a, d, p, D…) est élargi en retaillant l'un de ses bords
-  parallèlement au bord d'en face.
-- Les intérieurs trop fins pour tenir (queue du q, etc.) sont remplis.
+On macOS, double-click `dist/ValsePochoir-Regular.ttf` and click **Install** in Font Book, or:
 
-## Fichiers
+```bash
+cp dist/ValsePochoir-Regular.ttf ~/Library/Fonts/
+```
 
-| Fichier | Rôle |
+On Windows, right-click the file and choose **Install**. On Linux, copy it to `~/.local/share/fonts/`
+and run `fc-cache -f`.
+
+Restart your laser software afterwards: the font appears as **Valse Pochoir**. When updating,
+remove the previous version first so the system does not keep a cached copy.
+
+## How it works
+
+- The minimum attachment width is 10 % of the letter height: x-height for lowercase, cap
+  height for capitals, digits, `&` and `@`.
+- A bridge continues the edge of one stroke through the stroke it crosses. Across the crossing,
+  the kept edge is a single smooth Bézier curve, tangent to the stroke edge on both sides and
+  blended into the original contour.
+- An existing passage that is too narrow (a, d, p, D…) is widened by trimming one of its edges
+  parallel to the opposite edge.
+- Counters too thin to survive (the tail of the q, etc.) are filled.
+
+## Files
+
+| File | Purpose |
 | --- | --- |
-| `stencil.py` | Chargement de la police variable, conversion des glyphes en polygones |
-| `bridges.py` | Moteur des ponts : analyse des attaches, candidats, découpe |
-| `fit.py` | Reconversion des polygones en courbes de Bézier |
-| `export.py` | Génère `dist/ValsePochoir-Regular.ttf` et `dist/rapport.json` |
-| `verify.py` | Relit le TTF : contours valides, sans contact, attaches suffisantes |
-| `specimen.py` | Génère `dist/specimen.png` et `dist/planche-test-30mm.svg` |
-| `preview.py` | Aperçus de travail dans `out/` |
-| `debug_bridges.py` | Visualisation des candidats de pont |
-| `source/` | Dancing Script (police variable) et sa licence |
+| `stencil.py` | Loads the variable font, converts glyphs to polygons |
+| `bridges.py` | Bridge engine: attachment analysis, candidates, cutting |
+| `fit.py` | Converts polygons back to Bézier curves |
+| `export.py` | Builds `dist/ValsePochoir-Regular.ttf` and `dist/rapport.json` |
+| `verify.py` | Re-reads the TTF: valid, non-touching contours and sufficient attachments |
+| `specimen.py` | Builds `dist/specimen.png` and `dist/planche-test-30mm.svg` |
+| `preview.py` | Working previews in `out/` |
+| `debug_bridges.py` | Visualises bridge candidates |
+| `source/` | Dancing Script (variable font) and its licence |
 
-## Régénérer la police
+## Rebuilding the font
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -42,12 +57,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python export.py && .venv/bin/python verify.py && .venv/bin/python specimen.py
 ```
 
-L'export prend environ 1 min 15 pour les 638 glyphes. `export.py --only "aBq" --out out/essai` limite le
-calcul à quelques glyphes sans écraser `dist/` ; `preview.py --letters "D690"` produit un aperçu dans `out/`.
+A full export takes about 1 min 15 s for the 638 glyphs. `export.py --only "aBq" --out out/test`
+processes a few glyphs without overwriting `dist/`; `preview.py --letters "D690"` writes a preview
+to `out/`.
 
 ## Licence
 
-La police (source et version dérivée) est sous SIL Open Font License 1.1 : voir
-[`source/OFL.txt`](source/OFL.txt). « Dancing Script » est un nom réservé, d'où le nom
-« Valse Pochoir » pour cette version modifiée. Copyright de la police d'origine :
-The Dancing Script Project Authors.
+The font (source and derived version) is licensed under the SIL Open Font License 1.1: see
+[`source/OFL.txt`](source/OFL.txt). "Dancing Script" is a Reserved Font Name, hence the name
+"Valse Pochoir" for this modified version. Original font copyright: The Dancing Script Project
+Authors.

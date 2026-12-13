@@ -1,4 +1,4 @@
-"""Régénère dist/specimen.png (rendu FreeType du TTF) et dist/planche-test-30mm.svg."""
+"""Rebuilds dist/specimen.png (FreeType rendering of the TTF) and dist/planche-test-30mm.svg."""
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
@@ -16,7 +16,7 @@ def main():
     fig = plt.figure(figsize=(12, 6.2)); fig.patch.set_facecolor("#c8a27a")
     for i, t in enumerate(lines):
         fig.text(0.03, 0.86 - i * 0.24, t, fontproperties=fp, fontsize=46 if i == 0 else 36, color="white")
-    fig.text(0.03, 0.02, "Valse Pochoir 0.100 — rendu FreeType du fichier TTF (dérivé de Dancing Script, OFL)", fontsize=9, color="#5a3a1a")
+    fig.text(0.03, 0.02, "Valse Pochoir 0.100 — FreeType rendering of the TTF file (derived from Dancing Script, OFL)", fontsize=9, color="#5a3a1a")
     fig.savefig("dist/specimen.png", dpi=150, facecolor=fig.get_facecolor())
     # planche de test laser : alphabet en contours, capitales 30 mm
     f = TTFont(TTF); gs = f.getGlyphSet(); cm = f.getBestCmap(); hm = f["hmtx"]
